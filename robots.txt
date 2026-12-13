@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://healingwithsathi.com/sitemap.xml
