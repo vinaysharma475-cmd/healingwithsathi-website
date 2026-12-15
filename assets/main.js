@@ -297,7 +297,20 @@ if (hasGsap && !reduce) {
     const dist = () => Math.max(0, tr.scrollWidth - tr.clientWidth);
     const t = gsap.timeline({ scrollTrigger: { trigger: sec, start: () => 'top top+=' + Math.max(0, (innerHeight - sec.offsetHeight) / 2), end: () => '+=' + dist() * 1.3, pin: true, scrub: true, invalidateOnRefresh: true } });
     t.to(tr, { x: () => -dist(), ease: 'none', duration: 1 }, 0).to(bar, { scaleX: 1, ease: 'none', duration: 1 }, 0);
-    return () => { sec.classList.remove('hpin'); gsap.set(tr, { x: 0 }); };
+    // a sideways trackpad swipe (or shift + wheel) moves the cards too: map it onto the pinned scroll
+    const st = t.scrollTrigger;
+    const onWheel = e => {
+      const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
+      if (Math.abs(dx) <= Math.abs(e.deltaY) && !e.shiftKey) return; // mostly vertical: leave it to the page
+      const cur = lenis ? lenis.targetScroll : scrollY;
+      if (cur < st.start - 2 || cur > st.end + 2) return; // only while the cards are pinned in view
+      const to = Math.min(st.end, Math.max(st.start, cur + dx * (st.end - st.start) / Math.max(1, dist())));
+      e.preventDefault(); e.stopPropagation(); // also stops the browser's swipe-back gesture here
+      if (to === cur) return;
+      if (lenis) lenis.scrollTo(to); else scrollTo(0, to);
+    };
+    sec.addEventListener('wheel', onWheel, { passive: false });
+    return () => { sec.removeEventListener('wheel', onWheel); sec.classList.remove('hpin'); gsap.set(tr, { x: 0 }); };
   } });
   rise('answers'); rise('talk'); rise('voices');
   fadeUp('.faq details', '.faq');
