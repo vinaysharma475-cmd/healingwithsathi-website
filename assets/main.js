@@ -1,7 +1,7 @@
 try { if (window.self !== window.top) document.documentElement.classList.add('framed'); } catch (e) { document.documentElement.classList.add('framed'); }
 {
 const BOOK = 'https://calendly.com/healingwithsathi/distance-reiki';
-const YOUTUBE = ''; // paste Sathi's YouTube channel link here to show the YouTube icons
+const YOUTUBE = 'https://www.youtube.com/@HealingwithSathi'; // paste Sathi's YouTube channel link here to show the YouTube icons
 if (YOUTUBE) document.querySelectorAll('[data-yt]').forEach(a => { a.href = YOUTUBE; a.hidden = false; });
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const hasGsap = typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined';
