@@ -3,9 +3,8 @@
 img,video{display:block}
 .ser{font-family:'Fraunces',Georgia,serif;font-weight:300;letter-spacing:-.02em}
 .top{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:14px clamp(20px,4vw,56px);background:var(--night)}
-.brand{display:inline-flex;align-items:center;gap:10px;color:var(--cream);text-decoration:none}.brand .mark{width:40px;height:40px}
-.brand .word{display:flex;flex-direction:column;line-height:1}.brand small{font:700 9.5px/1 'Inter Tight',sans-serif;letter-spacing:.32em;text-transform:uppercase;color:var(--gold2);margin:0 0 3px 2px}
-.brand b{font:italic 400 30px/.95 'Fraunces',Georgia,serif;letter-spacing:-.01em}
+.brand{display:inline-flex;align-items:center;gap:10px;color:var(--cream);text-decoration:none}.brand .logo{height:44px;width:auto}@media(max-width:820px){.brand .logo{height:36px}.brand .word small{font-size:8.5px;margin-bottom:2px}}
+.brand .word{display:flex;flex-direction:column;line-height:1}.brand small{font:700 9.5px/1 'Inter Tight',sans-serif;letter-spacing:.32em;text-transform:uppercase;color:var(--gold2);margin:0 0 1px 2px}
 .top nav{display:flex;gap:22px;align-items:center;font-size:14px}.top nav a{color:#DCDDEA;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .top nav svg{width:18px;height:18px}
 .pill{padding:10px 18px;border-radius:22px;background:var(--indigo);color:#FFFDF8!important;box-shadow:0 0 0 1px rgba(227,167,58,.55);font-weight:600}
