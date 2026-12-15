@@ -55,3 +55,14 @@ article ol{padding-left:22px}article ol li::marker{font:italic 400 20px 'Fraunce
 .fbar{display:none;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;align-items:center;gap:10px;padding:12px 20px;border-radius:30px;background:var(--cream);color:var(--night);text-decoration:none;font-size:14px;box-shadow:0 12px 30px rgba(28,34,64,.3);white-space:nowrap}
 .fbar svg{width:20px;height:20px}
 @media(max-width:860px){.fbar{display:flex}}
+/* topic pages without a video */
+.pic{aspect-ratio:4/5;border-radius:24px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(28,34,64,.5)}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.cta{margin-top:18px;padding:22px;border-radius:20px;background:var(--night);color:var(--cream);display:flex;flex-direction:column;gap:8px}
+.cta p{margin:0;font-size:24px;line-height:1.15}
+.cta span{font-size:14px;color:#A9AEC8}
+.cta .book-btn{margin-top:8px;justify-content:center;background:var(--gold2);color:var(--night)}
+.cta .lnk{font-size:14px;color:var(--cream);text-align:center}
+.next{list-style:none;padding:0}
+.next li{padding:12px 0;border-bottom:1px solid var(--line)}
+.next a{color:var(--night);font-weight:600}
