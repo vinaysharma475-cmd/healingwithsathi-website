@@ -38,7 +38,7 @@ try {
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
   const city = /^(UTC|Etc)/.test(tz) ? '' : (tz.split('/').pop() || '').replace(/_/g, ' ');
   const ist = tz === 'Asia/Kolkata' || tz === 'Asia/Calcutta';
-  document.getElementById('route').textContent = ist ? 'India → India' : 'India → ' + (city || 'you');
+  document.getElementById('route').textContent = ist ? 'From India, to you' : 'India → ' + (city || 'you');
   document.getElementById('hours').textContent = 'Sessions any time of day, in your time zone';
 } catch (e) {}
 
