@@ -33,14 +33,13 @@ document.querySelectorAll('a.book').forEach(a => { a.href = bookUrl(); a.rel = '
 document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => setCarry(c.dataset.k)));
 if (carry) setCarry(carry);
 
-/* ---------- visitor's time: Sathi works 8 AM - 8 PM IST ---------- */
+/* ---------- visitor's route: sessions are available any time of day ---------- */
 try {
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
   const city = /^(UTC|Etc)/.test(tz) ? '' : (tz.split('/').pop() || '').replace(/_/g, ' ');
-  const fmt = h => { const d = new Date(Date.UTC(2026, 0, 15, h - 5, -30)); return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
   const ist = tz === 'Asia/Kolkata' || tz === 'Asia/Calcutta';
   document.getElementById('route').textContent = ist ? 'India → India' : 'India → ' + (city || 'you');
-  document.getElementById('hours').textContent = ist ? 'Sessions run 8 AM to 8 PM' : 'Sessions run ' + fmt(8) + ' to ' + fmt(20) + ' your time';
+  document.getElementById('hours').textContent = 'Sessions any time of day, in your time zone';
 } catch (e) {}
 
 /* ---------- frame sequences on canvas (blends neighbouring frames so motion is smooth) ---------- */
@@ -228,6 +227,9 @@ if (hasGsap && !reduce) {
   const s3 = sequence(document.getElementById('c3'), 'assets/f3', 96, { fx: 0.42 });
   const s5 = sequence(document.getElementById('c5'), 'assets/f5', 96);
   const mobile = matchMedia('(max-width: 820px)').matches;
+  // pinned scenes lock their size at load; re-measure when the width changes (rotation, window resize)
+  let lastW = innerWidth, rz;
+  addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(rz); rz = setTimeout(() => ScrollTrigger.refresh(), 200); });
   // every animation below is scrubbed: it moves only while you scroll, and stops where you stop
   const frames = (tl, seq, from, to, at, dur) => { const o = { p: from }; tl.to(o, { p: to, duration: dur, ease: 'none', onUpdate: () => seq.set(o.p) }, at); };
 
@@ -244,12 +246,14 @@ if (hasGsap && !reduce) {
   // 01 Arrive (the only intro that plays on load)
   gsap.from(words.arrive, { yPercent: 110, duration: 1.4, ease: 'expo.out', stagger: 0.07, delay: 0.2 });
   gsap.from('.arrive .lede, .arrive .ctas, .arrive .small, .arrive .carry', { y: 20, opacity: 0, duration: 1.2, ease: 'expo.out', stagger: 0.1, delay: 0.6 });
-  const a = gsap.timeline({ scrollTrigger: { trigger: '.arrive', start: 'top top', end: '+=180%', pin: true, scrub: true } });
+  const phone = matchMedia('(max-width: 820px)').matches;
+  const a = gsap.timeline({ scrollTrigger: { trigger: '.arrive', start: 'top top', end: phone ? '+=110%' : '+=180%', pin: true, scrub: true } });
   frames(a, s1, 0, 1, 0, 0.85);
-  a.to('.arrive .copy', { yPercent: -14, opacity: 0, ease: 'none', duration: 0.35 }, 0.25)
-   .to('.arrive .carry', { opacity: 0, y: -16, ease: 'none', duration: 0.2 }, 0.45)
-   .to('#c1', { scale: 1.25, ease: 'power1.in', duration: 0.15 }, 0.85)
-   .to('.arrive .stage', { opacity: 0, ease: 'none', duration: 0.1 }, 0.9);
+  // on phones the words stay put under the sphere, so no empty screen while it loosens
+  if (!phone) a.to('.arrive .copy', { yPercent: -14, opacity: 0, ease: 'none', duration: 0.35 }, 0.25)
+   .to('.arrive .carry', { opacity: 0, y: -16, ease: 'none', duration: 0.2 }, 0.45);
+  a.to('#c1', { scale: 1.25, ease: 'power1.in', duration: 0.15 }, 0.85)
+   ; if (!phone) a.to('.arrive .stage', { opacity: 0, ease: 'none', duration: 0.1 }, 0.9);
 
   // 02 Breathe: light opens from the dark, then the page rests here
   const br = gsap.timeline({ scrollTrigger: { trigger: '.breathe', start: 'top bottom', end: 'top top', scrub: true } });
