@@ -335,3 +335,5 @@ h1,h2{margin:0;line-height:1.04;font-weight:300}
  .voices.hpin .vprog{display:block;height:2px;background:rgba(248,242,234,.15);border-radius:2px;max-width:320px;margin-top:4px}
  .voices.hpin .vprog i{display:block;height:100%;width:100%;background:var(--gold2);transform:scaleX(0);transform-origin:0 50%}
 }
+/* breathe: keep the Start button on the exact centre line, Skip sits beside it */
+@media(min-width:600px){.breathe .acts{display:grid;grid-template-columns:1fr auto 1fr;width:100%}.breathe .acts::before{content:""}.breathe .acts .skip{justify-self:start}}
