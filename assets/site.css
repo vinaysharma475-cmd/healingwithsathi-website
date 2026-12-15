@@ -370,3 +370,8 @@ h1,h2{margin:0;line-height:1.04;font-weight:300}
  .foot-site .small{font-size:12px;opacity:.7}
  .foot-site .links a[href^="mailto"]{grid-column:1/-1;order:9}
 }
+
+/* equal-height testimonial cards */
+.vtrack{align-items:stretch}
+.vtrack .quote blockquote{margin-bottom:30px}
+.vtrack .quote figcaption{margin-top:auto}
