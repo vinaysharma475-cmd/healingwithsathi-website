@@ -303,13 +303,18 @@ if (hasGsap && !reduce) {
     t.to(tr, { x: () => -dist(), ease: 'none', duration: 1 }, 0).to(bar, { scaleX: 1, ease: 'none', duration: 1 }, 0);
     // a sideways trackpad swipe (or shift + wheel) moves the cards too: map it onto the pinned scroll
     const st = t.scrollTrigger;
+    // Lenis only moves targetScroll as it animates, so during a swipe keep our own running goal;
+    // otherwise every wheel tick restarts from the old spot and most of the swipe is lost.
+    let goal = null, lastT = 0;
     const onWheel = e => {
       const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
       if (Math.abs(dx) <= Math.abs(e.deltaY) && !e.shiftKey) return; // mostly vertical: leave it to the page
-      const cur = lenis ? lenis.targetScroll : scrollY;
+      const now = performance.now();
+      const cur = goal !== null && now - lastT < 300 ? goal : (lenis ? lenis.targetScroll : scrollY);
       if (cur < st.start - 2 || cur > st.end + 2) return; // only while the cards are pinned in view
       const to = Math.min(st.end, Math.max(st.start, cur + dx * (st.end - st.start) / Math.max(1, dist())));
       e.preventDefault(); e.stopPropagation(); // also stops the browser's swipe-back gesture here
+      goal = to; lastT = now;
       if (to === cur) return;
       if (lenis) lenis.scrollTo(to); else scrollTo(0, to);
     };
