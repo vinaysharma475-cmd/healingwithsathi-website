@@ -2,6 +2,8 @@
    Visitors in Europe (EEA, UK, Switzerland) are tracked only after they accept.
    Elsewhere tracking starts at once; anyone can change it via [data-consent-open]. */
 (function () {
+  // Track only the live site: local previews and the pages.dev address send nothing.
+  if (location.hostname !== 'healingwithsathi.com') return;
   var GA_ID = 'G-448VS4KNVN';
   var CLARITY_ID = 'ztc6oip7xj';
   var KEY = 'hws-consent'; // 'granted' | 'denied'
