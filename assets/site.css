@@ -375,3 +375,12 @@ h1,h2{margin:0;line-height:1.04;font-weight:300}
 .vtrack{align-items:stretch}
 .vtrack .quote blockquote{margin-bottom:30px}
 .vtrack .quote figcaption{margin-top:auto}
+/* phones and tablets: the card strip pins and vertical scroll slides the cards, like on desktop */
+@media(max-width:1099px){
+ .voices.hpin .vwin{overflow:hidden;margin:0 -20px;width:calc(100% + 40px)}
+ .voices.hpin .vtrack{overflow:visible;scroll-snap-type:none;will-change:transform;touch-action:pan-y;margin:0;padding:6px 20px 18px}
+ .voices.hpin .vdots{display:none}
+ .voices.hpin .vprog{display:block;height:2px;background:rgba(248,242,234,.15);border-radius:2px;max-width:220px;margin:2px auto 0}
+ .voices.hpin .vprog i{display:block;height:100%;width:100%;background:var(--gold2);transform:scaleX(0);transform-origin:0 50%}
+}
+@media(min-width:821px) and (max-width:1099px){.voices.hpin .vwin{margin:0 calc(-1*clamp(20px,4vw,56px));width:calc(100% + 2*clamp(20px,4vw,56px))}.voices.hpin .vtrack{padding:6px clamp(20px,4vw,56px) 18px}}

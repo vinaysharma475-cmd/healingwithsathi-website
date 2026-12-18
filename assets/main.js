@@ -294,15 +294,21 @@ if (hasGsap && !reduce) {
 
   // Voices, answers, talk
   gsap.from('.quote', { y: 90, opacity: 0, ease: 'power2.out', stagger: 0.25, scrollTrigger: { trigger: '.vtrack', start: 'top 92%', end: 'top 45%', scrub: true } });
-  // laptop and up: the section holds still and your scroll slides the cards sideways
-  ScrollTrigger.matchMedia({ '(min-width: 1100px)': () => {
+  // the section (phones: the card strip) holds still and your scroll slides the cards sideways;
+  // a sideways swipe (trackpad, shift + wheel, or finger) moves them too
+  const pinCards = touch => {
     const sec = document.querySelector('.voices'), tr = sec.querySelector('.vtrack'), bar = sec.querySelector('.vprog i');
+    const pinEl = touch ? sec.querySelector('.vwin') : sec;
     sec.classList.add('hpin');
-    const dist = () => Math.max(0, tr.scrollWidth - tr.clientWidth);
-    const t = gsap.timeline({ scrollTrigger: { trigger: sec, start: () => 'top top+=' + Math.max(0, (innerHeight - sec.offsetHeight) / 2), end: () => '+=' + dist() * 1.3, pin: true, scrub: true, invalidateOnRefresh: true } });
+    // on phones the track's right padding isn't in scrollWidth, so add it back: the last card stops short of the edge
+    const dist = () => Math.max(0, tr.scrollWidth - tr.clientWidth + (touch ? parseFloat(getComputedStyle(tr).paddingRight) || 0 : 0));
+    const start = touch ? () => 'top top+=' + Math.max(0, (innerHeight - pinEl.offsetHeight) / 2)
+                        : () => 'top top+=' + Math.max(0, (innerHeight - sec.offsetHeight) / 2);
+    const t = gsap.timeline({ scrollTrigger: { trigger: pinEl, start, end: () => '+=' + dist() * 1.3, pin: true, scrub: touch ? 0.3 : true, invalidateOnRefresh: true } });
     t.to(tr, { x: () => -dist(), ease: 'none', duration: 1 }, 0).to(bar, { scaleX: 1, ease: 'none', duration: 1 }, 0);
-    // a sideways trackpad swipe (or shift + wheel) moves the cards too: map it onto the pinned scroll
     const st = t.scrollTrigger;
+    const perPx = () => (st.end - st.start) / Math.max(1, dist());
+    const go = to => { if (lenis) lenis.scrollTo(to, { immediate: touch }); else scrollTo(0, to); };
     // Lenis only moves targetScroll as it animates, so during a swipe keep our own running goal;
     // otherwise every wheel tick restarts from the old spot and most of the swipe is lost.
     let goal = null, lastT = 0;
@@ -312,15 +318,29 @@ if (hasGsap && !reduce) {
       const now = performance.now();
       const cur = goal !== null && now - lastT < 300 ? goal : (lenis ? lenis.targetScroll : scrollY);
       if (cur < st.start - 2 || cur > st.end + 2) return; // only while the cards are pinned in view
-      const to = Math.min(st.end, Math.max(st.start, cur + dx * (st.end - st.start) / Math.max(1, dist())));
+      const to = Math.min(st.end, Math.max(st.start, cur + dx * perPx()));
       e.preventDefault(); e.stopPropagation(); // also stops the browser's swipe-back gesture here
       goal = to; lastT = now;
       if (to === cur) return;
       if (lenis) lenis.scrollTo(to); else scrollTo(0, to);
     };
+    // finger: vertical drags scroll the page as normal (touch-action: pan-y), sideways drags slide the cards
+    let x0 = 0, y0 = 0, s0 = 0, side = null;
+    const onStart = e => { const p = e.touches[0]; x0 = p.clientX; y0 = p.clientY; s0 = Math.min(st.end, Math.max(st.start, scrollY)); side = null; };
+    const onMove = e => {
+      const p = e.touches[0], dx = p.clientX - x0, dy = p.clientY - y0;
+      if (side === null && Math.abs(dx) + Math.abs(dy) > 8) side = Math.abs(dx) > Math.abs(dy);
+      if (side) go(Math.min(st.end, Math.max(st.start, s0 - dx * perPx())));
+    };
     sec.addEventListener('wheel', onWheel, { passive: false });
-    return () => { sec.removeEventListener('wheel', onWheel); sec.classList.remove('hpin'); gsap.set(tr, { x: 0 }); };
-  } });
+    tr.addEventListener('touchstart', onStart, { passive: true });
+    tr.addEventListener('touchmove', onMove, { passive: true });
+    return () => {
+      sec.removeEventListener('wheel', onWheel); tr.removeEventListener('touchstart', onStart); tr.removeEventListener('touchmove', onMove);
+      sec.classList.remove('hpin'); gsap.set(tr, { x: 0 });
+    };
+  };
+  ScrollTrigger.matchMedia({ '(min-width: 1100px)': () => pinCards(false), '(max-width: 1099px)': () => pinCards(true) });
   rise('answers'); rise('talk'); rise('voices');
   fadeUp('.faq details', '.faq');
   fadeUp('.reel', '.reels', 'top 95%', 'top 55%');
