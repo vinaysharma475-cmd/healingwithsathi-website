@@ -2,8 +2,20 @@
    Visitors in Europe (EEA, UK, Switzerland) are tracked only after they accept.
    Elsewhere tracking starts at once; anyone can change it via [data-consent-open]. */
 (function () {
-  // Track only the live site: local previews and the pages.dev address send nothing.
-  if (location.hostname !== 'healingwithsathi.com') return;
+  // Team devices (opened once with ?team=1, undone with ?team=0), local previews and
+  // the pages.dev address load no analytics; every tracking call below is then a no-op.
+  var TEAM_KEY = 'hws_team';
+  var team = false;
+  try {
+    var flag = new URLSearchParams(location.search).get('team');
+    if (flag === '1') localStorage.setItem(TEAM_KEY, '1');
+    else if (flag === '0') localStorage.removeItem(TEAM_KEY);
+    team = localStorage.getItem(TEAM_KEY) === '1';
+  } catch (e) {}
+  var host = location.hostname;
+  var devHost = host === 'localhost' || host === '127.0.0.1' || /\.pages\.dev$/.test(host);
+  if (team || devHost) console.info('Team device: analytics off');
+  var track = !team && !devHost && host === 'healingwithsathi.com';
   var GA_ID = 'G-448VS4KNVN';
   var CLARITY_ID = 'ztc6oip7xj';
   var KEY = 'hws-consent'; // 'granted' | 'denied'
@@ -17,8 +29,9 @@
 
   // Google Consent Mode v2: denied for Europe (by IP, decided by Google), granted elsewhere.
   window.dataLayer = window.dataLayer || [];
-  function gtag() { dataLayer.push(arguments); }
-  window.gtag = gtag;
+  function gtag() { if (track) dataLayer.push(arguments); }
+  function clarity() { if (track && window.clarity) window.clarity.apply(null, arguments); }
+  if (track) window.gtag = gtag;
   var DENIED = { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied' };
   var GRANTED = { ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted', analytics_storage: 'granted' };
   gtag('consent', 'default', Object.assign({}, DENIED, { region: EU, wait_for_update: 500 }));
@@ -26,18 +39,20 @@
   if (stored) gtag('consent', 'update', stored === 'granted' ? GRANTED : DENIED);
   gtag('js', new Date());
   gtag('config', GA_ID);
-  var g = document.createElement('script');
-  g.async = true; g.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
-  document.head.appendChild(g);
+  if (track) {
+    var g = document.createElement('script');
+    g.async = true; g.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
+    document.head.appendChild(g);
 
-  // Microsoft Clarity. Without a consent signal it runs cookieless for European visitors.
-  (function (c, l, a, r, i, t, y) {
-    c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments); };
-    t = l.createElement(r); t.async = 1; t.src = 'https://www.clarity.ms/tag/' + i;
-    y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y);
-  })(window, document, 'clarity', 'script', CLARITY_ID);
+    // Microsoft Clarity. Without a consent signal it runs cookieless for European visitors.
+    (function (c, l, a, r, i, t, y) {
+      c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments); };
+      t = l.createElement(r); t.async = 1; t.src = 'https://www.clarity.ms/tag/' + i;
+      y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y);
+    })(window, document, 'clarity', 'script', CLARITY_ID);
+  }
   function clarityConsent(ok) {
-    window.clarity('consentv2', { ad_Storage: 'denied', analytics_Storage: ok ? 'granted' : 'denied' });
+    clarity('consentv2', { ad_Storage: 'denied', analytics_Storage: ok ? 'granted' : 'denied' });
   }
   if (stored) clarityConsent(stored === 'granted');
   else if (!inEurope) clarityConsent(true);
@@ -67,6 +82,61 @@
     bar.hidden = false;
   }
 
+  // Calendly opens as a popup on the page, so the booking steps can be followed.
+  // If its script is not ready in time (or fails), the link opens as before.
+  var CAL_JS = 'https://assets.calendly.com/assets/external/widget.js';
+  var CAL_CSS = 'https://assets.calendly.com/assets/external/widget.css';
+  var CAL_WAIT_MS = 1500;
+  var calState = ''; // '' | 'loading' | 'ready' | 'failed'
+  var calWaiters = [];
+  function calFlush() {
+    var w = calWaiters; calWaiters = [];
+    w.forEach(function (f) { f(calState === 'ready'); });
+  }
+  function loadCalendly(cb) {
+    if (cb) calWaiters.push(cb);
+    if (calState === 'ready' || calState === 'failed') return calFlush();
+    if (calState) return;
+    calState = 'loading';
+    var l = document.createElement('link');
+    l.rel = 'stylesheet'; l.href = CAL_CSS;
+    document.head.appendChild(l);
+    var s = document.createElement('script');
+    s.async = true; s.src = CAL_JS;
+    s.onload = function () { calState = window.Calendly ? 'ready' : 'failed'; calFlush(); };
+    s.onerror = function () { calState = 'failed'; calFlush(); };
+    document.head.appendChild(s);
+  }
+  function openCalendly(href) {
+    var done = false;
+    var timer = setTimeout(function () { if (!done) { done = true; location.assign(href); } }, CAL_WAIT_MS);
+    loadCalendly(function (ok) {
+      if (done) return;
+      done = true; clearTimeout(timer);
+      if (ok) {
+        try { window.Calendly.initPopupWidget({ url: href }); return; } catch (err) {}
+      }
+      location.assign(href);
+    });
+  }
+
+  // Booking steps reported by the Calendly popup; each is sent at most once per page view.
+  var CAL_STEPS = {
+    'calendly.event_type_viewed': 'booking_page_viewed',
+    'calendly.date_and_time_selected': 'booking_time_selected',
+    'calendly.event_scheduled': 'booking_completed'
+  };
+  var calSent = {};
+  window.addEventListener('message', function (e) {
+    if (e.origin !== 'https://calendly.com' || !e.data || typeof e.data.event !== 'string') return;
+    if (e.data.event.indexOf('calendly.') !== 0) return;
+    var name = CAL_STEPS[e.data.event];
+    if (!name || calSent[name]) return;
+    calSent[name] = true;
+    gtag('event', name, { method: 'calendly' });
+    clarity('event', name);
+  });
+
   // Lead events: Calendly booking and WhatsApp clicks.
   function onClick(e) {
     var open = e.target.closest && e.target.closest('[data-consent-open]');
@@ -76,12 +146,25 @@
     var h = a.href, method = /calendly\.com/.test(h) ? 'calendly' : /wa\.me|whatsapp/.test(h) ? 'whatsapp' : null;
     if (!method) return;
     gtag('event', 'generate_lead', { method: method, link_text: (a.textContent || '').trim().slice(0, 60) });
-    window.clarity('event', 'lead_' + method);
+    clarity('event', 'lead_' + method);
+    var plainClick = e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+    if (method === 'calendly' && plainClick && !e.defaultPrevented) {
+      e.preventDefault();
+      openCalendly(h);
+    }
   }
 
   function ready() {
     document.addEventListener('click', onClick);
-    if (!stored && inEurope) show();
+    if (track && !stored && inEurope) show();
+    // Fetch the Calendly script once the page is idle, so the popup opens at once on click.
+    var preload = function () { loadCalendly(); };
+    var idle = function () {
+      if (window.requestIdleCallback) requestIdleCallback(preload, { timeout: 4000 });
+      else setTimeout(preload, 2000);
+    };
+    if (document.readyState === 'complete') idle();
+    else window.addEventListener('load', idle);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready);
   else ready();
