@@ -150,6 +150,7 @@
     var plainClick = e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
     if (method === 'calendly' && plainClick && !e.defaultPrevented) {
       e.preventDefault();
+      if (window.hwsBook && window.hwsBook(h)) return;
       openCalendly(h);
     }
   }
