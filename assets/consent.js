@@ -131,11 +131,19 @@
     if (e.origin !== 'https://calendly.com' || !e.data || typeof e.data.event !== 'string') return;
     if (e.data.event.indexOf('calendly.') !== 0) return;
     var name = CAL_STEPS[e.data.event];
+    // book.js preloads the calendar unseen: count the view only once the visitor opens it.
+    if (name === 'booking_page_viewed' && window.hwsBookOpen && !window.hwsBookOpen()) { calViewWaiting = true; return; }
+    calStep(name);
+  });
+  var calViewWaiting = false;
+  function calStep(name) {
     if (!name || calSent[name]) return;
     calSent[name] = true;
     gtag('event', name, { method: 'calendly' });
     clarity('event', name);
-  });
+  }
+  // Called by book.js when its panel opens.
+  window.hwsBookShown = function () { if (calViewWaiting) { calViewWaiting = false; calStep('booking_page_viewed'); } };
 
   // Lead events: Calendly booking and WhatsApp clicks.
   function onClick(e) {

@@ -73,6 +73,7 @@
     box.inert = false;
     box.removeAttribute('aria-hidden');
     box.classList.add('open');
+    if (window.hwsBookShown) window.hwsBookShown();
     box.querySelector('.hws-x').focus();
   }
 
@@ -94,6 +95,7 @@
 
   // consent.js calls this on a plain click of a booking link (it also records the lead).
   // Only the main booking page is handled here; other Calendly links use its popup.
+  window.hwsBookOpen = function () { return !!box && box.classList.contains('open'); };
   window.hwsBook = function (href) {
     if (href.indexOf(BASE) !== 0) return false;
     open(href);
